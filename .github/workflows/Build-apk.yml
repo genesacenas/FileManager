@@ -1,0 +1,70 @@
+name: Build FileManager APK (No Gradle)
+
+# Native Java Android build with no Gradle: the project's own build.sh
+# (aapt2 + javac + d8 + zipalign + apksigner) runs on the runner's
+# preinstalled Android SDK. No setup-android action — the SDK is already
+# on ubuntu-latest; we only add the platform this app targets (33).
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install SDK platform 33 and build-tools
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-33" "build-tools;34.0.0"
+
+      - name: Locate project (build.sh)
+        run: |
+          MANIFEST=$(find . -maxdepth 3 -name AndroidManifest.xml | head -1)
+          if [ -z "$MANIFEST" ]; then echo "AndroidManifest.xml not found"; exit 1; fi
+          DIR=$(dirname "$MANIFEST")
+          echo "Project dir: $DIR"
+          ls -la "$DIR"
+          cd "$DIR"
+          echo "PROJ=$PWD" >> "$GITHUB_ENV"
+
+      - name: Pin build.sh to SDK 33 / build-tools 34.0.0
+        run: |
+          cd "${{ env.PROJ }}"
+          sed -i 's|^BT=.*|BT="$SDK/build-tools/34.0.0"|' build.sh
+          sed -i 's|^AJ=.*|AJ="$SDK/platforms/android-33/android.jar"|' build.sh
+          grep -E '^(BT|AJ)=' build.sh
+
+      - name: Build APK (no Gradle)
+        run: |
+          cd "${{ env.PROJ }}"
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FileManager-apk
+          path: ${{ env.PROJ }}/FileManager.apk
+          if-no-files-found: error
+
+      - name: Publish release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.PROJ }}/FileManager.apk
