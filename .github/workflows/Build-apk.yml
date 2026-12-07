@@ -65,8 +65,14 @@ jobs:
           path: ${{ env.PROJ }}/FileManager.apk
           if-no-files-found: error
 
+      - name: Name the release asset for the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          cd "${{ env.PROJ }}"
+          cp FileManager.apk "FileManager-${{ github.ref_name }}.apk"
+
       - name: Publish release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ env.PROJ }}/FileManager.apk
+          files: ${{ env.PROJ }}/FileManager-${{ github.ref_name }}.apk
