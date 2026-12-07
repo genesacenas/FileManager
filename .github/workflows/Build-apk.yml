@@ -51,6 +51,8 @@ jobs:
           grep -E '^(BT|AJ)=' build.sh
 
       - name: Build APK (no Gradle)
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
           cd "${{ env.PROJ }}"
           chmod +x build.sh

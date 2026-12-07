@@ -12,6 +12,14 @@ javac -source 8 -target 8 -classpath "$AJ" -d build/obj $(find src build/gen -na
 "$BT/d8" --lib "$AJ" --min-api 24 --output build/dex $(find build/obj -name '*.class')
 zip -q -j build/unsigned.apk build/dex/classes.dex
 "$BT/zipalign" -f 4 build/unsigned.apk build/aligned.apk
-[ -f debug.keystore ] || keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias key -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=File Manager"
-"$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --out FileManager.apk build/aligned.apk
+if [ -n "$KEYSTORE_B64" ]; then
+  echo "$KEYSTORE_B64" | base64 -d > release.keystore
+  "$BT/apksigner" sign --ks release.keystore --ks-pass pass:android --key-pass pass:android --out FileManager.apk build/aligned.apk
+  rm -f release.keystore
+  echo "Signed with the fixed key (KEYSTORE_B64)."
+else
+  [ -f debug.keystore ] || keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias key -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=File Manager"
+  "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --out FileManager.apk build/aligned.apk
+  echo "Signed with the local debug key (no KEYSTORE_B64 in env)."
+fi
 echo "Built FileManager.apk"
