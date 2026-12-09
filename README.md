@@ -1,6 +1,18 @@
 # FileManager
 This is a file manager application
 
+![FileManager home](docs/filemanager-home.jpg)
+
+*The home face: internal storage in the open — every folder on one grid, Files, Recents and Storage along the bottom, and the keystore it guards in plain sight.*
+
+![FileManager menu](docs/filemanager-menu.jpg)
+
+*The menu: list view, home folder, hidden items, lock settings, appearance — everything visible, nothing buried.*
+
+![FileManager lock settings](docs/filemanager-lock.jpg)
+
+*Lock settings: password, pattern, fingerprint, lock the whole app — the lock is offered, never imposed.*
+
 What it does:
 
 • Browsing: Search pill, volume chip (Internal, SD/USB, Root) with breadcrumbs, Files / Recents / Storage tabs, and a green + button for new folder or file.
